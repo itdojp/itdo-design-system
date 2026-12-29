@@ -36,12 +36,13 @@ const rows = [
 ];
 
 const DataGridTable = () => (
-  <table className="itdo-datagrid__table" role="grid">
+  <table className="itdo-datagrid__table">
     <thead>
       <tr className="itdo-datagrid__header-row">
         {columns.map((column) => (
           <th
             key={column.key}
+            scope="col"
             className="itdo-datagrid__header-cell"
             style={{ textAlign: column.align ?? 'left' }}
           >
@@ -56,12 +57,11 @@ const DataGridTable = () => (
           key={row.id}
           className={index === 1 ? 'itdo-datagrid__row is-selected' : 'itdo-datagrid__row'}
         >
-          {columns.map((column, colIndex) => (
+          {columns.map((column) => (
             <td
               key={`${row.id}-${column.key}`}
               className="itdo-datagrid__cell"
               style={{ textAlign: column.align ?? 'left' }}
-              tabIndex={index === 0 && colIndex === 0 ? 0 : -1}
             >
               {row[column.key as keyof typeof row]}
             </td>

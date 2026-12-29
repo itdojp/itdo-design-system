@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 
@@ -53,4 +54,34 @@ describe('ConfirmActionDialog', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+});
+
+it('focuses the reason, keeps the trigger for restoration and isolates form submission', () => {
+  const onSubmit = jest.fn();
+  function Review() {
+    const [open, setOpen] = useState(false);
+    return (
+      <form onSubmit={onSubmit}>
+        <button type="button" onClick={() => setOpen(true)}>Review</button>
+        <ConfirmActionDialog
+          open={open}
+          title="Reject?"
+          requireReason
+          onCancel={() => setOpen(false)}
+          onConfirm={() => setOpen(false)}
+        />
+      </form>
+    );
+  }
+  render(<Review />);
+  const trigger = screen.getByText('Review');
+  trigger.focus();
+  fireEvent.click(trigger);
+  const reason = screen.getByRole('textbox');
+  expect(reason).toHaveFocus();
+  fireEvent.change(reason, { target: { value: 'Please revise' } });
+  expect(reason).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(trigger).toHaveFocus();
+  expect(onSubmit).not.toHaveBeenCalled();
 });

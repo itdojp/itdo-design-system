@@ -150,3 +150,13 @@ export const TransitionScenario: Story = {
     });
   },
 };
+
+export const ImportProgress: Story = {
+  args: { state: 'loading', loadingText: '明細を取り込んでいます', progress: 35 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('progressbar', { name: '明細を取り込んでいます' }))
+      .toHaveAttribute('value', '35');
+    await expect(canvas.queryByRole('status')).not.toBeInTheDocument();
+  },
+};

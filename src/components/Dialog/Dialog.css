@@ -15,6 +15,8 @@
 }
 
 .itdo-dialog {
+  min-width: 0;
+  overflow-wrap: anywhere;
   width: 100%;
   background: var(--color-bg-base);
   border-radius: var(--radius-lg);
@@ -46,6 +48,7 @@
 }
 
 .itdo-dialog__heading {
+  min-width: 0;
   flex: 1;
 }
 
@@ -88,6 +91,19 @@
   max-height: none;
 }
 
+/* Keep the actions reachable even when a large title and wrapped buttons exceed the viewport. */
+@media (max-width: 480px), (max-height: 480px) {
+  .itdo-dialog--scrollable {
+    display: block;
+    overflow-y: auto;
+    max-height: 100%;
+  }
+
+  .itdo-dialog--scrollable > .itdo-dialog__body {
+    overflow: visible;
+  }
+}
+
 .itdo-dialog__footer {
   padding: var(--space-12) var(--space-16);
   border-top: 1px solid var(--color-border-default);
@@ -95,18 +111,71 @@
 
 .itdo-dialog__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-4);
 }
 
+.itdo-dialog__body :is(input, textarea, select),
+.itdo-dialog__actions > * {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.itdo-dialog:focus-visible,
+.itdo-dialog__body:focus-visible,
+.itdo-dialog__close:focus-visible {
+  outline: var(--focus-outline-width) solid var(--color-text-link);
+  outline-offset: calc(-1 * var(--focus-outline-width));
+}
+
+@media (forced-colors: active) {
+  .itdo-dialog {
+    border: 1px solid CanvasText;
+  }
+}
+
 @media (max-width: 640px) {
   .itdo-dialog-overlay {
-    padding: var(--space-8);
+    padding: min(var(--space-8), 16px);
   }
 
   .itdo-dialog__header,
   .itdo-dialog__body,
   .itdo-dialog__footer {
-    padding: var(--space-10);
+    padding: min(var(--space-10), 20px);
+  }
+}
+
+@media (max-width: 480px) {
+  .itdo-dialog {
+    container: itdo-dialog / inline-size;
+  }
+}
+
+/* When enlarged text leaves too little room beside the close button, use the full width. */
+@container itdo-dialog (max-width: 16rem) {
+  .itdo-dialog__header:has(.itdo-dialog__description) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+
+  .itdo-dialog__heading:has(.itdo-dialog__description) {
+    display: contents;
+  }
+
+  .itdo-dialog__description {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .itdo-dialog__close {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .itdo-dialog__actions > button {
+    padding-inline: min(var(--control-padding-x-md), 12px);
   }
 }

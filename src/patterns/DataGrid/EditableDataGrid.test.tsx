@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EditableDataGrid } from './EditableDataGrid';
 import type { EditableDataGridColumnContract, EditableGridRowRecord } from '../../types';
 
@@ -111,4 +112,51 @@ describe('EditableDataGrid', () => {
     expect(editButtons[0]).toBeDisabled();
     expect(editButtons[1]).toBeDisabled();
   });
+});
+
+it('focuses the first error, scopes descriptions to each grid, and never submits the outer form', async () => {
+  const user = userEvent.setup();
+  const submit = jest.fn((event) => event.preventDefault());
+  const save = jest.fn();
+  render(
+    <form onSubmit={submit}>
+      {['A', 'B'].map((name) => (
+        <EditableDataGrid key={name} caption={name} columns={columns} rows={rows} onSaveRow={save} />
+      ))}
+    </form>,
+  );
+  const ids = new Set<string>();
+  for (const table of screen.getAllByRole('table')) {
+    const grid = within(table);
+    await user.click(grid.getAllByRole('button', { name: 'Edit' })[0]);
+    expect(grid.getByRole('textbox')).toHaveFocus();
+    const hours = grid.getByRole('spinbutton');
+    await user.clear(hours);
+    await user.click(grid.getByRole('button', { name: 'Save' }));
+    expect(hours).toHaveFocus();
+    expect(hours).toHaveAccessibleDescription('Hours must be greater than 0.');
+    ids.add(hours.id);
+  }
+  expect(ids.size).toBe(2);
+  await user.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+  expect(screen.getAllByRole('button', { name: 'Edit' })[0]).toHaveFocus();
+  expect(submit).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('does not start a second save or take focus from another editor on completion', async () => {
+  const user = userEvent.setup();
+  let finish!: () => void;
+  const save = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+  render(<EditableDataGrid columns={columns} rows={rows} onSaveRow={save} />);
+  await user.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+  await user.type(screen.getByRole('textbox'), ' A');
+  const submit = screen.getByRole('button', { name: 'Save' });
+  await user.dblClick(submit);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(submit).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  finish();
+  await screen.findByText('Sato A');
+  expect(screen.getByLabelText('Member for row TS-002')).toHaveFocus();
 });

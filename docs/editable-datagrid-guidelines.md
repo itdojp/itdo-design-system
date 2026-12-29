@@ -29,6 +29,7 @@ consistent across ITDO business applications.
 
 - Validate before save and block invalid payload submission.
 - Keep keyboard tab order stable while editing.
+- Use native table roles and row-scoped queries. See [focus restoration and selector migration](workflow-accessibility.md).
 - Keep changed fields minimal and pass `changedKeys` to save callback.
 
 ## Don't

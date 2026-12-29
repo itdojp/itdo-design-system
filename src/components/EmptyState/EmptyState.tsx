@@ -30,6 +30,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <div className="itdo-empty-state__actions">
             {structuredActions.map((item) => (
               <Button
+                type="button"
                 key={`${item.tone}-${item.label}`}
                 size="small"
                 variant={item.tone}

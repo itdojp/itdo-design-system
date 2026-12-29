@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { Card } from './Card';
 
 const meta: Meta<typeof Card> = {
@@ -32,10 +32,16 @@ export const Filled: Story = {
 
 export const Clickable: Story = {
   args: {
-    onClick: () => undefined,
+    children: '申請の詳細を開く',
+    onClick: fn(),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.hover(canvas.getByText('Card content'));
+    const card = canvas.getByRole('button', { name: '申請の詳細を開く' });
+    card.focus();
+    await expect(card).toHaveFocus();
+    await userEvent.keyboard('{Enter} ');
+    await userEvent.click(card);
+    await expect(args.onClick).toHaveBeenCalledTimes(3);
   },
 };

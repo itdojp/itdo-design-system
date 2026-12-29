@@ -22,20 +22,36 @@ const unregisterDialog = (dialogId: string) => {
 const isTopmostDialog = (dialogId: string) =>
   dialogStack.length > 0 && dialogStack[dialogStack.length - 1] === dialogId;
 
-const getFocusableElements = (element: HTMLElement | null) => {
-  if (!element) return [] as HTMLElement[];
-  const selectors = [
-    'a[href]',
-    'button:not([disabled])',
-    'textarea:not([disabled])',
-    'input:not([disabled])',
-    'select:not([disabled])',
-    '[tabindex]:not([tabindex="-1"])',
-  ];
-  return Array.from(element.querySelectorAll<HTMLElement>(selectors.join(','))).filter(
-    (node) => !node.hasAttribute('disabled') && node.getAttribute('aria-hidden') !== 'true'
-  );
+const isAvailable = (node: HTMLElement) => {
+  if (node.matches(':disabled, input[type="hidden"]') || node.closest('[hidden], [inert], [aria-hidden="true"]')) {
+    return false;
+  }
+  if (getComputedStyle(node).visibility !== 'visible') return false;
+  if (typeof node.checkVisibility === 'function') return node.checkVisibility();
+  for (let parent: HTMLElement | null = node; parent; parent = parent.parentElement) {
+    if (getComputedStyle(parent).display === 'none') return false;
+  }
+  return true;
 };
+
+const getFocusableElements = (element: HTMLElement) => {
+  const nodes = element.querySelectorAll<HTMLElement>(
+    'a[href], button, textarea, input, select, summary, iframe, [tabindex], [contenteditable="true"]'
+  );
+  const candidates = Array.from(nodes).filter(
+    (node) => (node.tabIndex >= 0 || (node.isContentEditable && !node.hasAttribute('tabindex'))) && isAvailable(node)
+  );
+  // A named radio group contributes one stop to the browser's Tab sequence.
+  return candidates.filter((node) => {
+    if (!(node instanceof HTMLInputElement) || node.type !== 'radio' || !node.name) return true;
+    const group = candidates.filter((item) => item instanceof HTMLInputElement &&
+      item.type === 'radio' && item.name === node.name && item.form === node.form);
+    return node === (group.find((item) => item.matches(':checked')) ?? group[0]);
+  });
+};
+
+let bodyLocks = 0;
+let previousOverflow = '';
 
 export const Dialog: React.FC<DialogProps> = ({
   open,
@@ -58,6 +74,7 @@ export const Dialog: React.FC<DialogProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const id = useId();
+  const options = useRef({ onClose, closeOnEsc, initialFocusRef });
 
   const titleId = useMemo(() => (title ? `itdo-dialog-title-${id}` : undefined), [id, title]);
   const descriptionId = useMemo(
@@ -65,28 +82,43 @@ export const Dialog: React.FC<DialogProps> = ({
     [id, description]
   );
 
+  // Updating a controlled field must not re-register the dialog or move focus.
   useEffect(() => {
-    if (!open) return;
+    options.current = { onClose, closeOnEsc, initialFocusRef };
+  }, [onClose, closeOnEsc, initialFocusRef]);
+
+  useEffect(() => {
+    if (!open || scrollBehavior !== 'body') return;
+    if (bodyLocks++ === 0) {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      if (--bodyLocks === 0) document.body.style.overflow = previousOverflow;
+    };
+  }, [open, scrollBehavior]);
+
+  useEffect(() => {
+    const dialogElement = dialogRef.current;
+    if (!open || !dialogElement) return;
     registerDialog(id);
 
     const previousActive = document.activeElement as HTMLElement | null;
-    const dialogElement = dialogRef.current;
-
-    const focusTarget = initialFocusRef?.current || getFocusableElements(dialogElement)[0];
-    if (focusTarget) {
-      focusTarget.focus();
-    } else {
-      dialogElement?.focus();
+    const initial = options.current.initialFocusRef?.current;
+    if (initial && dialogElement.contains(initial) && isAvailable(initial)) initial.focus();
+    if (!dialogElement.contains(document.activeElement)) {
+      (getFocusableElements(dialogElement)[0] ?? dialogElement).focus();
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!isTopmostDialog(id)) {
+      if (!isTopmostDialog(id) || event.defaultPrevented || event.isComposing || event.keyCode === 229) {
         return;
       }
 
-      if (event.key === 'Escape' && closeOnEsc) {
+      if (event.key === 'Escape' && options.current.closeOnEsc && !event.repeat) {
+        event.preventDefault();
         event.stopPropagation();
-        onClose();
+        options.current.onClose();
         return;
       }
 
@@ -94,6 +126,7 @@ export const Dialog: React.FC<DialogProps> = ({
         const focusables = getFocusableElements(dialogElement);
         if (focusables.length === 0) {
           event.preventDefault();
+          dialogElement.focus();
           return;
         }
         const first = focusables[0];
@@ -121,27 +154,13 @@ export const Dialog: React.FC<DialogProps> = ({
 
     document.addEventListener('keydown', handleKeyDown);
 
-    let previousOverflow: string | null = null;
-    if (scrollBehavior === 'body') {
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-    }
-
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      const restore = isTopmostDialog(id);
       unregisterDialog(id);
-      if (scrollBehavior === 'body') {
-        document.body.style.overflow = previousOverflow ?? '';
-      }
-      if (previousActive && document.contains(previousActive)) {
-        try {
-          previousActive.focus();
-        } catch {
-          // ignore
-        }
-      }
+      if (restore && previousActive?.isConnected) previousActive.focus();
     };
-  }, [open, closeOnEsc, onClose, scrollBehavior, initialFocusRef, id]);
+  }, [open, portal, id]);
 
   if (!open) return null;
 
@@ -155,7 +174,7 @@ export const Dialog: React.FC<DialogProps> = ({
         overlayClassName
       )}
       onClick={(event) => {
-        if (closeOnOverlayClick && event.target === event.currentTarget) {
+        if (closeOnOverlayClick && isTopmostDialog(id) && event.target === event.currentTarget) {
           onClose();
         }
       }}
@@ -194,9 +213,11 @@ export const Dialog: React.FC<DialogProps> = ({
           </div>
         )}
 
-        <div className="itdo-dialog__body" tabIndex={scrollBehavior === 'dialog' ? 0 : undefined}>
-          {children}
-        </div>
+        {children != null && children !== false && (
+          <div className="itdo-dialog__body" tabIndex={scrollBehavior === 'dialog' ? 0 : undefined}>
+            {children}
+          </div>
+        )}
 
         {(footer || confirmAction || cancelAction) && (
           <div className="itdo-dialog__footer">

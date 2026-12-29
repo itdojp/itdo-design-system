@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
 import type { AttachmentRecord } from '../../types';
-import { expect, fireEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { AttachmentField } from './AttachmentField';
 
 const imagePreview =
@@ -152,5 +152,43 @@ export const LargeAndSlowNetwork: Story = {
     }, []);
 
     return <AttachmentField attachments={attachments} maxFileSizeBytes={5 * 1024 * 1024} />;
+  },
+};
+
+export const KeyboardRecovery: Story = {
+  render: () => {
+    const [attachments, setAttachments] = useState<AttachmentRecord[]>([
+      { ...baseAttachments[2], status: 'failed', errorMessage: '通信が切れました。再試行してください。' },
+      { ...baseAttachments[1], status: 'uploading', progress: 48 },
+    ]);
+    return (
+      <AttachmentField
+        attachments={attachments}
+        onAddFiles={(files) => setAttachments((items) => [
+          ...items,
+          ...files.map((file) => ({
+            id: crypto.randomUUID(), name: file.name, size: file.size, mimeType: file.type,
+            kind: 'file' as const, status: 'queued' as const,
+          })),
+        ])}
+        onRetryAttachment={(id) => setAttachments((items) => items.map((item) =>
+          item.id === id ? { ...item, status: 'virus_scanning', errorMessage: undefined } : item
+        ))}
+        onRemoveAttachment={(id) => setAttachments((items) => items.filter((item) => item.id !== id))}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    canvas.getByRole('button', { name: 'Add files' }).focus();
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getAllByRole('listitem')[0]).toHaveFocus();
+    await expect(canvas.getByRole('progressbar', { name: /contract.pdf/ })).toHaveAttribute('value', '48');
+    await expect(canvas.queryByRole('button', { name: 'Preview' })).toBeNull();
+    await userEvent.tab();
+    await userEvent.keyboard(' ');
+    await expect(canvas.getByRole('listitem')).toHaveFocus();
   },
 };

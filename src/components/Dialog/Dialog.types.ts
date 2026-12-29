@@ -20,5 +20,5 @@ export interface DialogProps {
   portal?: boolean;
   className?: string;
   overlayClassName?: string;
-  initialFocusRef?: RefObject<HTMLElement>;
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }

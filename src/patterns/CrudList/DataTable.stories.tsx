@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StatusBadge } from '../../components/StatusBadge';
 import { DataTable } from './DataTable';
@@ -100,5 +102,49 @@ export const AuditLogList: Story = {
     selectable: 'single',
     pageSize: 2,
     rowActionSlot: (row) => <a href={`#${row.id}`}>Detail</a>,
+  },
+};
+
+export const KeyboardActions: Story = {
+  render: () => {
+    const [action, setAction] = useState('');
+    return (
+      <>
+        <DataTable
+          caption="申請一覧"
+          columns={invoiceColumns}
+          rows={invoiceRows}
+          selectable="multiple"
+          enableColumnVisibilityControl
+          rowActions={[
+            { key: 'disabled', label: '承認', disabled: true, onSelect: () => setAction('承認') },
+            { key: 'open', label: '確認', onSelect: (row) => setAction(row.id) },
+          ]}
+        />
+        <output>{action}</output>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: 'Columns' });
+    await userEvent.click(trigger);
+    const menu = within(canvasElement.querySelector<HTMLElement>('.itdo-data-table__column-settings-menu')!);
+    await userEvent.click(menu.getByText('Vendor'));
+    await expect(menu.getByRole('checkbox', { name: 'Vendor' })).not.toBeChecked();
+    await expect(canvas.queryByRole('columnheader', { name: /Vendor/ })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
+    const [, first, second] = canvas.getAllByRole('row');
+    first.focus();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await expect(second).toHaveFocus();
+    await expect(canvasElement.querySelector('output')).toBeEmptyDOMElement();
+    await userEvent.keyboard(' ');
+    await expect(within(second).getByRole('checkbox')).toBeChecked();
+    const action = within(second).getByRole('button', { name: '確認' });
+    action.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvasElement.querySelector('output')).toHaveTextContent('INV-1002');
   },
 };

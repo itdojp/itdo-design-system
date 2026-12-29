@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DataTable } from './DataTable';
 import { DataTableColumn, DataTableRow } from './CrudList.types';
@@ -231,4 +232,66 @@ describe('DataTable', () => {
 
     sortRowsSpy.mockRestore();
   });
+});
+
+it('exposes column headers, page positions and a single active sort in a native table', () => {
+  render(<DataTable caption="People" columns={columns} rows={rows} pageSize={1} />);
+  const table = screen.getByRole('table', { name: 'People' });
+  expect(table.querySelectorAll('th[scope="col"]')).toHaveLength(2);
+  expect(table.querySelectorAll('[aria-sort]')).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: /Sort by Name/ }));
+  expect(table.querySelectorAll('[aria-sort]')).toHaveLength(1);
+  fireEvent.click(screen.getByText('Next'));
+  expect(screen.getAllByRole('row')[1]).toHaveAttribute('aria-rowindex', '3');
+  expect(screen.getAllByRole('row')[1]).not.toHaveAttribute('tabindex');
+});
+
+it('never invokes a disabled or hidden row action and leaves keys in child controls alone', async () => {
+  const user = userEvent.setup();
+  const blocked = jest.fn();
+  const second = jest.fn();
+  const select = jest.fn();
+  const props = {
+    rows,
+    columns: [{ key: 'note', header: 'Note', cell: () => <input aria-label="Note" /> }],
+    rowActions: [
+      { key: 'first', label: 'First', disabled: true, onSelect: blocked },
+      { key: 'second', label: 'Second', onSelect: second },
+    ],
+    onSelectionChange: select,
+  };
+  const { rerender } = render(<DataTable {...props} selectable="multiple" />);
+  const row = screen.getAllByRole('row')[1];
+  row.focus();
+  await user.keyboard('{Enter}');
+  within(row).getByRole('button', { name: 'Second' }).focus();
+  await user.keyboard('{Enter}');
+  expect(second).toHaveBeenCalledTimes(1);
+  const input = within(row).getByRole('textbox');
+  input.focus();
+  await user.keyboard('a b{ArrowDown}');
+  expect(input).toHaveValue('a b');
+  expect(input).toHaveFocus();
+  expect(select).not.toHaveBeenCalled();
+  rerender(<DataTable {...props} rowActions={[{ key: 'hidden', label: 'Hidden', onSelect: blocked }]}
+    selectable="multiple" rowActionSlot={() => <button>Other</button>} />);
+  fireEvent.keyDown(row, { key: 'Enter' });
+  expect(blocked).not.toHaveBeenCalled();
+});
+
+it('retains the active row on Tab reentry and does not repeat commands', () => {
+  const onSelect = jest.fn();
+  render(<DataTable columns={columns} rows={rows} selectable="multiple"
+    rowActions={[{ key: 'open', label: 'Open', onSelect }]} />);
+  const [, first, second] = screen.getAllByRole('row');
+  fireEvent.keyDown(first, { key: 'ArrowDown' });
+  expect(second).toHaveFocus();
+  expect(second).toHaveAttribute('tabindex', '0');
+  expect(first).toHaveAttribute('tabindex', '-1');
+  fireEvent.keyDown(second, { key: 'Enter', repeat: true });
+  fireEvent.keyDown(second, { key: 'Enter', isComposing: true });
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.keyDown(second, { key: ' ' });
+  fireEvent.keyDown(second, { key: ' ', repeat: true });
+  expect(within(second).getByRole('checkbox')).toBeChecked();
 });

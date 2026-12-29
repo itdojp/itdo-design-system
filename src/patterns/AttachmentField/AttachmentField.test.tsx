@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { AttachmentRecord } from '../../types';
 import { AttachmentField } from './AttachmentField';
@@ -122,8 +123,9 @@ describe('AttachmentField', () => {
 
     render(<AttachmentField attachments={uploading} onAddFiles={jest.fn()} />);
 
-    const bar = document.querySelector('.itdo-attachment-field__progress-bar');
-    expect(bar).toHaveStyle({ width: '100%' });
+    const bar = screen.getByRole('progressbar', { name: /u1.csv/ });
+    expect(bar).toHaveAttribute('max', '100');
+    expect(bar).toHaveAttribute('value', '100');
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
@@ -159,4 +161,76 @@ describe('AttachmentField', () => {
     expect(screen.getAllByRole('button', { name: 'Remove' })[0]).toBeDisabled();
     expect(screen.getAllByRole('button', { name: 'Preview' })[0]).toBeDisabled();
   });
+});
+
+it('skips the invisible chooser, describes retry and restores focus after retry and removal', async () => {
+  const user = userEvent.setup();
+  const submit = jest.fn((event) => event.preventDefault());
+  const retry = jest.fn();
+  const view = (items: AttachmentRecord[]) => (
+    <form onSubmit={submit}>
+      <AttachmentField
+        attachments={items}
+        onAddFiles={jest.fn()}
+        onRetryAttachment={retry}
+        onRemoveAttachment={jest.fn()}
+      />
+    </form>
+  );
+  const { rerender } = render(view([attachments[2]]));
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Add files' })).toHaveFocus();
+  await user.tab();
+  const action = screen.getByRole('button', { name: 'Retry' });
+  expect(action).toHaveFocus();
+  expect(action).toHaveAccessibleDescription('error.zip Upload failed.');
+  await user.keyboard('{Enter}');
+  expect(retry).toHaveBeenCalledWith('err');
+  rerender(view([{ ...attachments[2], status: 'virus_scanning' }]));
+  expect(screen.getByRole('listitem')).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Preview' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  rerender(view([]));
+  expect(screen.getByRole('heading', { name: 'Attachments' })).toHaveFocus();
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it('allows independent retries, blocks duplicates and re-enables a failed attempt', async () => {
+  const user = userEvent.setup();
+  let reject!: (error: Error) => void;
+  const retry = jest.fn((id: string) => id === 'err'
+    ? new Promise<void>((_, fail) => { reject = fail; })
+    : Promise.resolve());
+  const other = { ...attachments[2], id: 'two', name: 'other.zip' };
+  render(<AttachmentField attachments={[attachments[2], other]} onRetryAttachment={retry}
+    labels={{ retryFailed: '通信を確認して再試行してください' }} />);
+  const [first, second] = screen.getAllByRole('button', { name: 'Retry' });
+  await user.dblClick(first);
+  expect(first).toHaveAttribute('aria-busy', 'true');
+  await user.click(second);
+  expect(retry.mock.calls).toEqual([['err'], ['two']]);
+  reject(new Error('internal detail'));
+  expect(await screen.findByText('通信を確認して再試行してください')).toBeInTheDocument();
+  expect(screen.queryByText('internal detail')).toBeNull();
+  expect(first).not.toHaveAttribute('aria-disabled');
+  await user.click(first);
+  expect(retry).toHaveBeenCalledTimes(3);
+});
+
+it('does not announce an invented percent or allow preview before scanning completes', () => {
+  const view = (status: AttachmentRecord['status'], progress?: number) => (
+    <AttachmentField attachments={[{ ...attachments[0], status, progress }]} onSelectPreview={jest.fn()} />
+  );
+  const { rerender } = render(view('uploading'));
+  expect(screen.getByRole('progressbar')).not.toHaveAttribute('value');
+  expect(screen.queryByText('0%')).toBeNull();
+  rerender(view('uploading', -10));
+  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '0');
+  rerender(view('uploading', 100));
+  expect(screen.queryByRole('img')).toBeNull();
+  rerender(view('virus_scanning', 100));
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.queryByRole('img')).toBeNull();
+  rerender(view('uploaded'));
+  expect(screen.getByRole('img')).toBeInTheDocument();
 });

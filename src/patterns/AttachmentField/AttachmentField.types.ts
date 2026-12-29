@@ -5,6 +5,7 @@ export interface AttachmentFieldLabels {
   title?: string;
   addFiles?: string;
   retry?: string;
+  retryFailed?: string;
   remove?: string;
   selectPreview?: string;
   previewTitle?: string;

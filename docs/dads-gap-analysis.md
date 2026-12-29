@@ -26,7 +26,7 @@
 | 02 | 画像スライダー | 保留 | 常用の業務導線が未確定 |
 | 03 | 1 行入力 | 改良 | Input、FormField。必須表示とキーボードフォーカス |
 | 04 | 引用 | HTML | blockquote と出典リンク |
-| 05 | カード | 部分 | Card、SectionCard。クリック可能な div だけで主要操作を提供しない |
+| 05 | カード | 改良 | Card の単一操作は Enter・Space に対応。複数操作には独立したボタンやリンクを配置 |
 | 06 | 箇条書き | HTML | ul・ol・li |
 | 07 | 画像 | HTML | img、figure、figcaption |
 | 08 | カルーセル | 保留 | 自動再生や停止制御の要件が未確定 |
@@ -47,15 +47,15 @@
 | 23 | 開閉表示 | HTML | details・summary |
 | 24 | 区切り | HTML | 主題が変わるときは hr、装飾は CSS |
 | 25 | 表操作 | 再利用 | DataTableToolbar、FilterBar、BulkActionBar |
-| 26 | 表・データ表 | 部分 | DataTable、EditableDataGrid。静的 table と操作型 grid のキー契約を点検 |
+| 26 | 表・データ表 | 改良 | DataTable、EditableDataGrid は HTML の表。行のショートカットと欄内の操作を分離 |
 | 27 | 複数行入力 | 改良 | Textarea。必須表示、フォーカス、文字数の関連付け |
 | 28 | ドロワー | 再利用 | Drawer。閉じた後の復帰先を確認 |
-| 29 | 通知バナー | 部分 | Alert、AsyncStatePanel。消える Toast だけに重要情報を置かない |
+| 29 | 通知バナー | 改良 | Alert は重要度に応じて status・alert を切り替え、復旧操作を AsyncStatePanel に残す |
 | 30 | パンくず | 再利用 | Breadcrumb の現在ページとリンク |
 | 31 | メニュー開閉ボタン | 部分 | Button、Drawer。開閉状態を利用側で関連付ける |
 | 32 | 日付選択 | 部分 | DateRangePicker、DateTimeRangePicker。単日用は Input type=date を優先 |
-| 33 | ファイル受付 | 部分 | AttachmentField。ドラッグ操作に依存しない追加と失敗時再試行 |
-| 34 | 進捗 | 部分 | Spinner、Skeleton。進捗率が分かる場合は progress |
+| 33 | ファイル受付 | 改良 | AttachmentField のファイル選択・再試行・スキャン待ち。転送と検査は利用側 |
+| 34 | 進捗 | 改良 | AsyncStatePanel と AttachmentField で progress を共用。進捗率が未定の状態と 0% を区別 |
 | 35 | ページ送り | 再利用 | PaginationBar、DataTablePagination |
 | 36 | ヘッダー領域 | 部分 | PageHeader はページ見出し。サイト共通の header は利用側 |
 | 37 | ボタン | 再利用 | Button。操作名、処理中、破壊的操作の確認 |
@@ -64,7 +64,7 @@
 | 40 | 大規模メニュー | 保留 | 情報構造の要件が未確定 |
 | 41 | メニューリスト | HTML | nav と ul。操作メニューは別途キーボード設計 |
 | 42 | メニューリストボックス | 部分 | Select と Combobox は入力用。汎用操作メニューは未提供 |
-| 43 | モーダル | 再利用 | Dialog、ConfirmActionDialog。フォーカス復帰と入れ子を確認 |
+| 43 | モーダル | 改良 | Dialog、ConfirmActionDialog の連続入力、入れ子、フォーカス復帰を検証 |
 | 44 | 目次 | HTML | ラベル付き nav と見出しへのリンク |
 | 45 | モバイルメニュー | 部分 | Drawer と nav。ルート変更時の閉じ方は利用側 |
 | 46 | 補助リンク | HTML | a。内部の Link はパッケージの公開 API 外 |
@@ -74,6 +74,6 @@
 
 ## 採用順
 
-1. 今回は既存の FormField に説明・エラーの関連付けを集約した。文字入力用 Input にはチェック状態やグループ内の選択を扱うラベル配置がないため Checkbox と Radio を追加した。生の input が必要な DataTable の行選択は、密度・一括選択を維持するため変更しない。
-2. 次に Card のクリック操作、Dialog 内のフォーカス移動、DataTable の見出し・キー操作を実画面で点検する。キーボードのみの操作、読み上げ、拡大表示で再現条件を記録してから変更する。
-3. 既存の MentionComposer、AuditTimeline、DiffViewer は業務固有の拡張として維持する。AI の提案・根拠表示や承認を追加するときは、既存の差分表示、確認、取消を組み合わせた実例を先に作り、[共通化の基準](component-adoption-criteria.md) で採否を判断する。
+1. FormField に説明・エラーの関連付けを集約し、独立した選択には Checkbox、単一選択には Radio を追加した。DataTable は行選択にネイティブの入力欄を維持する。
+2. [業務画面の操作と移行](workflow-accessibility.md) に、フォーカス移動、表のキー操作、添付の復旧、通知と進捗の扱いをまとめた。利用側では実機の読み上げと日本語入力を含めて確認する。
+3. AI 提案の根拠表示・確認・取消は既存の差分表示と確認部品による Storybook の実例で検証する。公開部品への昇格は [共通化の基準](component-adoption-criteria.md) で判断する。
