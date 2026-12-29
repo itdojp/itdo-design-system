@@ -166,5 +166,6 @@ export const ValidationError: Story = {
     });
     fireEvent.click(canvas.getByRole('button', { name: 'Save' }));
     await expect(canvas.getAllByText('Member is required.')).toHaveLength(2);
+    await expect(canvas.getByLabelText('Member for row TS-001')).toHaveFocus();
   },
 };

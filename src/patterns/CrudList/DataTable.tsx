@@ -65,9 +65,11 @@ export const DataTable: React.FC<DataTableProps> = ({
     columns.map((column) => column.key)
   );
   const [isColumnMenuOpen, setIsColumnMenuOpen] = useState(false);
+  const [activeRowId, setActiveRowId] = useState<string | null>(null);
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const columnSettingsRef = useRef<HTMLDivElement | null>(null);
+  const columnTriggerRef = useRef<HTMLButtonElement | null>(null);
   const selectionGroupName = radioGroupName ?? `itdo-data-table-selection-${tableId}`;
   const columnSettingsMenuId = `itdo-data-table-column-settings-${tableId}`;
 
@@ -297,6 +299,8 @@ export const DataTable: React.FC<DataTableProps> = ({
   };
 
   const hasRowActions = (rowActions?.length ?? 0) > 0 || !!rowActionSlot;
+  const hasRowShortcuts = selectable !== 'none' || (!!rowActions?.length && !rowActionSlot);
+  const tabStop = activeRowId !== null && pagedRowIds.includes(activeRowId) ? activeRowId : pagedRowIds[0];
   const hasBulkActions = selectable === 'multiple' && (bulkActions?.length ?? 0) > 0;
   const bulkActionBarProps = useMemo(
     () =>
@@ -350,9 +354,26 @@ export const DataTable: React.FC<DataTableProps> = ({
     <div className={clsx('itdo-data-table', className)}>
       {canControlColumns && (
         <div className="itdo-data-table__header">
-          <div className="itdo-data-table__column-settings" ref={columnSettingsRef}>
+          <div
+            className="itdo-data-table__column-settings"
+            ref={columnSettingsRef}
+            onBlur={(event) => {
+              // Clicking label text can temporarily leave focus on the document body.
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                setIsColumnMenuOpen(false);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || !isColumnMenuOpen || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setIsColumnMenuOpen(false);
+              columnTriggerRef.current?.focus();
+            }}
+          >
             <button
               type="button"
+              ref={columnTriggerRef}
               className="itdo-data-table__column-settings-trigger"
               onClick={() => setIsColumnMenuOpen((previous) => !previous)}
               aria-expanded={isColumnMenuOpen}
@@ -385,12 +406,12 @@ export const DataTable: React.FC<DataTableProps> = ({
         />
       )}
 
-      <table role="grid" aria-rowcount={sortedRows.length + 1}>
+      <table aria-rowcount={sortedRows.length + 1}>
         {caption && <caption>{caption}</caption>}
         <thead>
           <tr>
             {selectable !== 'none' && (
-              <th className="itdo-data-table__selection-header">
+              <th scope="col" className="itdo-data-table__selection-header">
                 {selectable === 'multiple' ? (
                   <input
                     ref={selectAllRef}
@@ -416,9 +437,10 @@ export const DataTable: React.FC<DataTableProps> = ({
               return (
                 <th
                   key={column.key}
+                  scope="col"
                   className={pinnedClassName}
                   style={{ textAlign: column.align ?? 'left', width: column.width }}
-                  aria-sort={ariaSort}
+                  aria-sort={isActiveSort ? ariaSort : undefined}
                 >
                   {column.sortable ? (
                     <button
@@ -443,7 +465,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               );
             })}
             {hasRowActions && (
-              <th className={clsx({ 'itdo-data-table__cell--pinned-right': shouldPinActionsColumn })}>
+              <th scope="col" className={clsx({ 'itdo-data-table__cell--pinned-right': shouldPinActionsColumn })}>
                 Actions
               </th>
             )}
@@ -456,11 +478,21 @@ export const DataTable: React.FC<DataTableProps> = ({
               <tr
                 key={row.id}
                 className={clsx({ 'is-selected': selected })}
-                tabIndex={rowIndex === 0 ? 0 : -1}
+                aria-rowindex={(currentPage - 1) * currentPageSize + rowIndex + 2}
+                tabIndex={hasRowShortcuts ? (row.id === tabStop ? 0 : -1) : undefined}
+                onFocus={(event) => {
+                  if (event.target === event.currentTarget && row.id !== tabStop) setActiveRowId(row.id);
+                }}
                 ref={(node) => {
                   rowRefs.current[rowIndex] = node;
                 }}
                 onKeyDown={(event) => {
+                  // Never turn a key from an editor, checkbox, link or secondary action into a row command.
+                  if (
+                    !hasRowShortcuts || event.target !== event.currentTarget || event.defaultPrevented ||
+                    event.nativeEvent.isComposing || event.keyCode === 229 ||
+                    event.altKey || event.ctrlKey || event.metaKey
+                  ) return;
                   if (event.key === 'ArrowDown') {
                     event.preventDefault();
                     rowRefs.current[Math.min(rowIndex + 1, pagedRows.length - 1)]?.focus();
@@ -473,21 +505,15 @@ export const DataTable: React.FC<DataTableProps> = ({
                     return;
                   }
 
-                  if (event.key === ' ' && selectable !== 'none') {
+                  if (event.key === 'Enter' && rowActions?.length && !rowActionSlot) {
                     event.preventDefault();
-                    toggleSelection(row.id);
+                    if (!event.repeat && !rowActions[0].disabled) rowActions[0].onSelect(row);
                     return;
                   }
 
-                  if (event.key === 'Enter' && rowActions && rowActions.length > 0) {
+                  if ((event.key === ' ' || event.key === 'Enter') && selectable !== 'none') {
                     event.preventDefault();
-                    rowActions[0].onSelect(row);
-                    return;
-                  }
-
-                  if (event.key === 'Enter' && selectable !== 'none') {
-                    event.preventDefault();
-                    toggleSelection(row.id);
+                    if (!event.repeat) toggleSelection(row.id);
                   }
                 }}
               >
@@ -548,7 +574,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       </table>
 
       {(totalPages > 1 || pageSizeOptions.length > 1) && (
-        <div className="itdo-data-table__pagination" aria-label="Table pagination">
+        <div className="itdo-data-table__pagination" role="group" aria-label="Table pagination">
           <div className="itdo-data-table__page-size">
             <label>
               {resolvedLabels.rowsPerPage}
@@ -576,7 +602,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             >
               {resolvedLabels.prevPage}
             </button>
-            <span>{resolvedLabels.page(currentPage, totalPages)}</span>
+            <span role="status">{resolvedLabels.page(currentPage, totalPages)}</span>
             <button
               type="button"
               onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}

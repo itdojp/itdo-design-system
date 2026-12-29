@@ -1,9 +1,10 @@
 .itdo-datagrid {
   width: 100%;
+  min-width: 0;
   border: 1px solid var(--datagrid-row-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg-base);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .itdo-datagrid__table {
@@ -129,6 +130,7 @@
 
 .itdo-editable-grid__editor {
   width: 100%;
+  min-width: 8em;
   min-height: 32px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-sm);
@@ -139,14 +141,14 @@
 }
 
 .itdo-editable-grid__editor:focus-visible {
-  outline: var(--datagrid-focus-ring-width) solid var(--datagrid-focus-ring);
+  outline: var(--focus-outline-width) solid var(--color-text-link);
   outline-offset: var(--datagrid-focus-ring-offset);
 }
 
 .itdo-editable-grid__cell-error {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--color-danger-500);
+  color: var(--color-status-error-fg);
 }
 
 .itdo-editable-grid__actions-cell {
@@ -157,6 +159,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.itdo-editable-grid__actions button[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: progress;
 }
 
 .itdo-editable-grid__row-state {
@@ -172,27 +179,27 @@
 .itdo-editable-grid__error-summary {
   margin-top: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger-300);
+  border: 1px solid var(--color-status-error-border);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-danger-50) 80%, white);
+  background: var(--color-status-error-bg);
 }
 
 .itdo-editable-grid__error-summary-title {
   margin: 0;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  color: var(--color-danger-700);
+  color: var(--color-status-error-fg);
 }
 
 .itdo-editable-grid__error-summary-list {
   margin: var(--space-2) 0 0;
   padding-left: 1rem;
   font-size: var(--font-size-xs);
-  color: var(--color-danger-700);
+  color: var(--color-status-error-fg);
 }
 
 .itdo-editable-grid__save-error {
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-xs);
-  color: var(--color-danger-700);
+  color: var(--color-status-error-fg);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Button } from '../../components/Button';
 import { Spinner } from '../../components/Spinner';
@@ -100,6 +100,15 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
   const [rowErrors, setRowErrors] = useState<Record<string, RowValidationErrors>>({});
   const [savingRowIds, setSavingRowIds] = useState<string[]>([]);
   const [saveFailures, setSaveFailures] = useState<Record<string, string>>({});
+  const gridId = useId();
+  const focusRequest = useRef<{ row: HTMLTableRowElement; selector: string } | null>(null);
+
+  // Resolve against the updated row, once, without stealing focus on later async saves.
+  useEffect(() => {
+    const request = focusRequest.current;
+    focusRequest.current = null;
+    request?.row.querySelector<HTMLElement>(request.selector)?.focus();
+  }, [draftRows, rowErrors]);
 
   const resolvedLabels = {
     noRows: labels?.noRows ?? 'No records found.',
@@ -178,14 +187,15 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
       .map((column) => column.key)
       .filter((columnKey) => !Object.is(row[columnKey], draftRow[columnKey]));
 
-  const saveRow = async (row: TRow) => {
+  const saveRow = async (row: TRow, element: HTMLTableRowElement) => {
     const draftRow = draftRows[row.id];
-    if (!draftRow) {
+    if (!draftRow || savingRowIds.includes(row.id)) {
       return;
     }
 
     const nextErrors = validateDraftRow(columns, draftRow);
     if (Object.keys(nextErrors).length > 0) {
+      focusRequest.current = { row: element, selector: '.itdo-editable-grid__editor[aria-invalid="true"]' };
       setRowErrors((previous) => ({
         ...previous,
         [row.id]: nextErrors,
@@ -259,7 +269,7 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
 
   return (
     <div className={clsx('itdo-datagrid', 'itdo-editable-grid', className)}>
-      <table className="itdo-datagrid__table" role="grid">
+      <table className="itdo-datagrid__table">
         {caption && <caption>{caption}</caption>}
         <thead>
           <tr className="itdo-datagrid__header-row">
@@ -279,7 +289,7 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
           </tr>
         </thead>
         <tbody>
-          {localRows.map((row) => {
+          {localRows.map((row, rowIndex) => {
             const draftRow = draftRows[row.id];
             const rowModel = draftRow ?? row;
             const isEditing = !!draftRow;
@@ -299,10 +309,10 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
                 data-state={isDirty ? 'dirty' : undefined}
                 aria-busy={isSaving ? true : undefined}
               >
-                {columns.map((column) => {
+                {columns.map((column, columnIndex) => {
                   const cellValue = rowModel[column.key];
                   const cellError = errors[column.key];
-                  const fieldId = `itdo-editable-grid-${row.id}-${column.key}`;
+                  const fieldId = `itdo-editable-grid-${gridId}-${rowIndex}-${columnIndex}`;
                   const errorId = `${fieldId}-error`;
                   const isColumnEditable = column.editable !== false;
 
@@ -346,6 +356,11 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
                               placeholder={column.editor?.placeholder}
                               value={toInputValue(cellValue)}
                               disabled={isSaving}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+                                  event.preventDefault();
+                                }
+                              }}
                               onChange={(event) => updateDraftCell(row.id, column, event.target.value)}
                             />
                           )}
@@ -363,34 +378,38 @@ export const EditableDataGrid = <TRow extends EditableGridRowRecord = EditableGr
                 })}
                 <td className="itdo-datagrid__cell itdo-editable-grid__actions-cell">
                   <div className="itdo-editable-grid__actions">
-                    {isEditing ? (
-                      <>
-                        <Button
-                          size="small"
-                          onClick={() => {
-                            void saveRow(row);
-                          }}
-                          disabled={isSaving}
-                        >
-                          {resolvedLabels.saveRow}
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => cancelRowEdit(row)}
-                          disabled={isSaving}
-                        >
-                          {resolvedLabels.cancelRow}
-                        </Button>
-                      </>
-                    ) : (
+                    <Button
+                      type="button"
+                      size="small"
+                      variant={isEditing ? 'primary' : 'secondary'}
+                      disabled={!canEditRows}
+                      aria-disabled={isSaving || undefined}
+                      onClick={(event) => {
+                        const element = event.currentTarget.closest('tr');
+                        if (!element || isSaving) return;
+                        if (isEditing) {
+                          void saveRow(row, element);
+                        } else {
+                          focusRequest.current = { row: element, selector: '.itdo-editable-grid__editor' };
+                          beginRowEdit(row);
+                        }
+                      }}
+                    >
+                      {isEditing ? resolvedLabels.saveRow : resolvedLabels.editRow}
+                    </Button>
+                    {isEditing && (
                       <Button
+                        type="button"
                         size="small"
                         variant="secondary"
-                        onClick={() => beginRowEdit(row)}
-                        disabled={!canEditRows}
+                        onClick={(event) => {
+                          const element = event.currentTarget.closest('tr');
+                          if (element) focusRequest.current = { row: element, selector: '.itdo-editable-grid__actions button' };
+                          cancelRowEdit(row);
+                        }}
+                        disabled={isSaving}
                       >
-                        {resolvedLabels.editRow}
+                        {resolvedLabels.cancelRow}
                       </Button>
                     )}
                   </div>
