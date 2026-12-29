@@ -35,6 +35,8 @@ export interface AsyncPanelErrorConfig {
 export interface AsyncStatePanelProps {
   state: AsyncPanelState;
   loadingText?: string;
+  /** Completion percentage. Omit to use the spinner for unknown durations. */
+  progress?: number;
   empty?: AsyncPanelEmptyConfig;
   error?: AsyncPanelErrorConfig;
   children?: ReactNode;

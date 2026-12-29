@@ -84,3 +84,21 @@ describe('AsyncStatePanel', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
+
+it('distinguishes a known percentage, an unknown duration and completion', () => {
+  const panel = (progress?: number) => (
+    <AsyncStatePanel state="loading" loadingText="Import" progress={progress} />
+  );
+  const { rerender } = render(panel(0));
+  expect(screen.getByRole('progressbar', { name: 'Import' })).toHaveAttribute('value', '0');
+  expect(screen.queryByRole('status')).toBeNull();
+  rerender(panel(99.8));
+  expect(screen.getByText('99%')).toBeInTheDocument();
+  rerender(panel(NaN));
+  expect(screen.getByRole('progressbar')).not.toHaveAttribute('value');
+  rerender(panel());
+  expect(screen.getByRole('status', { name: 'Import' })).toBeInTheDocument();
+  rerender(<AsyncStatePanel state="ready" progress={100}>Done</AsyncStatePanel>);
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.getByText('Done')).toBeInTheDocument();
+});

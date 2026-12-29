@@ -3,6 +3,7 @@ import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { Spinner } from '../../components/Spinner';
+import { TaskProgress } from '../TaskProgress';
 import { AsyncStatePanelProps } from './AsyncStatePanel.types';
 import './AsyncStatePanel.css';
 
@@ -19,6 +20,7 @@ const getButtonVariant = (tone: 'primary' | 'secondary' | 'ghost' = 'secondary')
 export const AsyncStatePanel: React.FC<AsyncStatePanelProps> = ({
   state,
   loadingText = 'Loading...',
+  progress,
   empty,
   error,
   children,
@@ -27,7 +29,9 @@ export const AsyncStatePanel: React.FC<AsyncStatePanelProps> = ({
   if (state === 'loading') {
     return (
       <section className={clsx('itdo-async-state-panel itdo-async-state-panel--loading', className)}>
-        <Spinner label={loadingText} />
+        {progress === undefined
+          ? <Spinner label={loadingText} />
+          : <TaskProgress label={loadingText} value={progress} />}
         <span className="itdo-async-state-panel__text">{loadingText}</span>
       </section>
     );
@@ -82,6 +86,7 @@ export const AsyncStatePanel: React.FC<AsyncStatePanelProps> = ({
                 {actions.map((action, index) => {
                   return (
                     <Button
+                      type="button"
                       key={action.id ?? `${action.tone ?? 'secondary'}-${action.label}-${index}`}
                       size="small"
                       variant={getButtonVariant(action.tone)}

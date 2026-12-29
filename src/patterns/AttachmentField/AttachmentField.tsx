@@ -1,6 +1,7 @@
-import { useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Button } from '../../components/Button';
+import { TaskProgress } from '../TaskProgress';
 import type { AttachmentRecord } from '../../types';
 import type { AttachmentFieldProps } from './AttachmentField.types';
 import './AttachmentField.css';
@@ -32,10 +33,46 @@ const isPreviewable = (attachment: AttachmentRecord) =>
   attachment.status === 'uploaded' &&
   (attachment.kind === 'file' || Boolean(attachment.previewUrl));
 
-const clampProgress = (progress: number | undefined) => {
-  const normalized = Number.isFinite(progress) ? Number(progress) : 0;
-  return Math.max(0, Math.min(100, normalized));
-};
+function RetryAttachment({ onRetry, label, failure, description }: {
+  onRetry?: (button: HTMLButtonElement) => unknown;
+  label: string;
+  failure: string;
+  description: string;
+}) {
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        size="small"
+        variant="secondary"
+        aria-describedby={description}
+        aria-disabled={pending || undefined}
+        aria-busy={pending}
+        disabled={!onRetry}
+        onClick={async (event) => {
+          if (!onRetry || pending) return;
+          setFailed(false);
+          try {
+            const result = onRetry(event.currentTarget);
+            if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+              setPending(true);
+              await result;
+            }
+          } catch {
+            setFailed(true);
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        {label}
+      </Button>
+      {failed && <p role="alert" className="itdo-attachment-field__error">{failure}</p>}
+    </>
+  );
+}
 
 export const AttachmentField = ({
   attachments,
@@ -51,10 +88,25 @@ export const AttachmentField = ({
 }: AttachmentFieldProps) => {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const lastAction = useRef<{ button: HTMLButtonElement; id: string; index: number } | null>(null);
+
+  useEffect(() => {
+    const action = lastAction.current;
+    if (!action || action.button.isConnected) return;
+    lastAction.current = null;
+    if (document.activeElement !== document.body) return;
+    const current = attachments.findIndex((item) => item.id === action.id);
+    const index = current >= 0 ? current : Math.min(action.index, attachments.length - 1);
+    const row = list.current?.children[index] as HTMLElement | undefined;
+    (row ?? heading.current)?.focus();
+  }, [attachments]);
   const resolvedLabels = {
     title: labels?.title ?? 'Attachments',
     addFiles: labels?.addFiles ?? 'Add files',
     retry: labels?.retry ?? 'Retry',
+    retryFailed: labels?.retryFailed ?? 'Retry failed. Check the connection and try again.',
     remove: labels?.remove ?? 'Remove',
     selectPreview: labels?.selectPreview ?? 'Preview',
     previewTitle: labels?.previewTitle ?? 'Preview',
@@ -77,7 +129,7 @@ export const AttachmentField = ({
   return (
     <section className={clsx('itdo-attachment-field', className)}>
       <header className="itdo-attachment-field__header">
-        <h3>{resolvedLabels.title}</h3>
+        <h3 ref={heading} tabIndex={-1}>{resolvedLabels.title}</h3>
         <button
           type="button"
           className="itdo-attachment-field__upload-button"
@@ -94,7 +146,7 @@ export const AttachmentField = ({
           aria-label={resolvedLabels.addFiles}
           multiple
           disabled={!onAddFiles}
-          tabIndex={onAddFiles ? 0 : -1}
+          hidden
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             if (files.length > 0) {
@@ -106,22 +158,29 @@ export const AttachmentField = ({
       </header>
 
       <div className="itdo-attachment-field__body">
-        <ul className="itdo-attachment-field__list">
+        <ul className="itdo-attachment-field__list" ref={list}>
           {attachments.length === 0 && (
             <li className="itdo-attachment-field__empty">
               {emptyState ?? <p>{resolvedLabels.empty}</p>}
             </li>
           )}
 
-          {attachments.map((attachment) => {
+          {attachments.map((attachment, index) => {
             const showMaxSizeWarning =
               maxFileSizeBytes !== undefined && attachment.size > maxFileSizeBytes;
             const isSelected = selectedAttachment?.id === attachment.id;
-            const uploadProgress = clampProgress(attachment.progress);
+            const nameId = `${inputId}-name-${index}`;
+            const errorId = `${inputId}-error-${index}`;
+            const status = resolvedLabels.statusLabel(attachment.status);
+            const remember = (button: HTMLButtonElement) => {
+              if (document.activeElement === button) lastAction.current = { button, id: attachment.id, index };
+            };
 
             return (
               <li
                 key={attachment.id}
+                tabIndex={-1}
+                aria-describedby={`${nameId} ${nameId}-state`}
                 className={clsx('itdo-attachment-field__item', {
                   'is-selected': isSelected,
                 })}
@@ -129,6 +188,7 @@ export const AttachmentField = ({
                 <div className="itdo-attachment-field__meta">
                   <button
                     type="button"
+                    id={nameId}
                     className="itdo-attachment-field__name"
                     onClick={() => onSelectPreview?.(attachment.id)}
                     disabled={!isPreviewable(attachment) || !onSelectPreview}
@@ -136,24 +196,24 @@ export const AttachmentField = ({
                     {attachment.name}
                   </button>
                   <p>{formatBytes(attachment.size)}</p>
-                  <span className={clsx('itdo-attachment-field__status', `is-${attachment.status}`)}>
-                    {resolvedLabels.statusLabel(attachment.status)}
+                  <span
+                    className={clsx('itdo-attachment-field__status', `is-${attachment.status}`)}
+                    role={attachment.status === 'failed' && attachment.errorMessage ? undefined : 'status'}
+                    aria-atomic="true"
+                  >
+                    <span className="itdo-attachment-field__sr-only">({attachment.name}) </span>
+                    <span id={`${nameId}-state`}>{status}</span>
                   </span>
                 </div>
 
                 {attachment.status === 'uploading' && (
-                  <div className="itdo-attachment-field__progress">
-                    <div
-                      className="itdo-attachment-field__progress-bar"
-                      style={{ width: `${uploadProgress}%` }}
-                    />
-                    <span>{Math.round(uploadProgress)}%</span>
-                  </div>
+                  <TaskProgress label={`${status} ${attachment.name}`} value={attachment.progress} />
                 )}
 
                 {attachment.status === 'failed' && attachment.errorMessage && (
                   <p className="itdo-attachment-field__error" role="alert">
-                    {attachment.errorMessage}
+                    <span className="itdo-attachment-field__sr-only">({attachment.name}) </span>
+                    <span id={errorId}>{attachment.errorMessage}</span>
                   </p>
                 )}
 
@@ -165,17 +225,20 @@ export const AttachmentField = ({
 
                 <div className="itdo-attachment-field__actions">
                   {attachment.status === 'failed' && (
-                    <Button
-                      size="small"
-                      variant="secondary"
-                      onClick={() => onRetryAttachment?.(attachment.id)}
-                      disabled={!onRetryAttachment}
-                    >
-                      {resolvedLabels.retry}
-                    </Button>
+                    <RetryAttachment
+                      label={resolvedLabels.retry}
+                      failure={resolvedLabels.retryFailed}
+                      description={attachment.errorMessage ? `${nameId} ${errorId}` : nameId}
+                      onRetry={onRetryAttachment && ((button) => {
+                        remember(button);
+                        return onRetryAttachment(attachment.id);
+                      })}
+                    />
                   )}
                   {isPreviewable(attachment) && (
                     <Button
+                      type="button"
+                      aria-describedby={nameId}
                       size="small"
                       variant="secondary"
                       onClick={() => onSelectPreview?.(attachment.id)}
@@ -185,9 +248,14 @@ export const AttachmentField = ({
                     </Button>
                   )}
                   <Button
+                    type="button"
+                    aria-describedby={nameId}
                     size="small"
                     variant="secondary"
-                    onClick={() => onRemoveAttachment?.(attachment.id)}
+                    onClick={(event) => {
+                      remember(event.currentTarget);
+                      onRemoveAttachment?.(attachment.id);
+                    }}
                     disabled={!onRemoveAttachment}
                   >
                     {resolvedLabels.remove}
@@ -198,7 +266,7 @@ export const AttachmentField = ({
           })}
         </ul>
 
-        <aside className="itdo-attachment-field__preview" aria-live="polite">
+        <div className="itdo-attachment-field__preview" aria-live="polite">
           <h4>{resolvedLabels.previewTitle}</h4>
           {!selectedAttachment && <p>{resolvedLabels.empty}</p>}
           {selectedAttachment && !isPreviewable(selectedAttachment) && (
@@ -230,7 +298,7 @@ export const AttachmentField = ({
               <p>{formatBytes(selectedAttachment.size)}</p>
             </div>
           )}
-        </aside>
+        </div>
       </div>
     </section>
   );

@@ -1,10 +1,14 @@
 .itdo-attachment-field {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   display: grid;
   gap: var(--space-4);
 }
 
 .itdo-attachment-field__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -14,17 +18,30 @@
   margin-right: auto;
 }
 
-.itdo-attachment-field__input {
+.itdo-attachment-field__sr-only {
   position: absolute;
-  opacity: 0;
-  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.itdo-attachment-field :is(button, li, h3):focus-visible {
+  outline: var(--focus-outline-width) solid var(--color-text-link);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.itdo-attachment-field button[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: progress;
 }
 
 .itdo-attachment-field__upload-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--control-height-sm);
+  min-height: var(--control-height-sm);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-sm);
   padding: 0 var(--space-4);
@@ -43,6 +60,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+.itdo-attachment-field__list,
+.itdo-attachment-field__item,
+.itdo-attachment-field__preview {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .itdo-attachment-field__list {
@@ -80,6 +104,9 @@
 }
 
 .itdo-attachment-field__name {
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+  min-block-size: 24px;
   border: 0;
   background: transparent;
   padding: 0;
@@ -90,7 +117,7 @@
 }
 
 .itdo-attachment-field__name:disabled {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   cursor: not-allowed;
 }
 
@@ -104,36 +131,23 @@
 }
 
 .itdo-attachment-field__status.is-uploading {
-  background: color-mix(in srgb, var(--color-info-100) 80%, white);
-  color: var(--color-info-700);
+  background: var(--color-status-info-bg);
+  color: var(--color-status-info-fg);
 }
 
 .itdo-attachment-field__status.is-virus_scanning {
-  background: color-mix(in srgb, var(--color-warning-100) 85%, white);
-  color: var(--color-warning-700);
+  background: var(--color-status-warning-bg);
+  color: var(--color-text-primary);
 }
 
 .itdo-attachment-field__status.is-uploaded {
-  background: color-mix(in srgb, var(--color-success-100) 85%, white);
-  color: var(--color-success-700);
+  background: var(--color-status-success-bg);
+  color: var(--color-status-success-fg);
 }
 
 .itdo-attachment-field__status.is-failed {
-  background: color-mix(in srgb, var(--color-danger-100) 85%, white);
-  color: var(--color-danger-700);
-}
-
-.itdo-attachment-field__progress {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.itdo-attachment-field__progress-bar {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-info-500);
+  background: var(--color-status-error-bg);
+  color: var(--color-status-error-fg);
 }
 
 .itdo-attachment-field__warning,
@@ -143,11 +157,11 @@
 }
 
 .itdo-attachment-field__warning {
-  color: var(--color-warning-700);
+  color: var(--color-status-warning-fg);
 }
 
 .itdo-attachment-field__error {
-  color: var(--color-danger-700);
+  color: var(--color-status-error-fg);
 }
 
 .itdo-attachment-field__actions {
@@ -200,6 +214,6 @@
 
 @media (max-width: 960px) {
   .itdo-attachment-field__body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

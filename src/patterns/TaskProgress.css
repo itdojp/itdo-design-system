@@ -1,0 +1,13 @@
+.itdo-task-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  font-size: var(--font-size-sm);
+}
+
+.itdo-task-progress progress {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--color-status-info-fg);
+}
