@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Button } from '../Button';
@@ -113,5 +114,49 @@ export const LongContent: Story = {
         </Dialog>
       </>
     );
+  },
+};
+
+export const NestedKeyboard: Story = {
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const [nested, setNested] = useState(false);
+    const [text, setText] = useState('');
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>申請を編集</button>
+        <Dialog
+          open={open}
+          title="申請の編集"
+          onClose={() => setOpen(false)}
+          confirmAction={<Button type="button" onClick={() => setNested(true)}>内容を確認</Button>}
+        >
+          <Input label="申請名" value={text} onChange={(event) => setText(event.target.value)} />
+          <Dialog open={nested} title="申請名の確認" onClose={() => setNested(false)}>
+            {text}
+          </Dialog>
+        </Dialog>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = within(canvasElement).getByRole('button', { name: '申請を編集' });
+    await userEvent.click(trigger);
+    const dialog = within(await page.findByRole('dialog', { name: '申請の編集' }));
+    const input = dialog.getByRole('textbox', { name: '申請名' });
+    await userEvent.type(input, '申請ABC');
+    await expect(input).toHaveValue('申請ABC');
+    await userEvent.tab();
+    const next = dialog.getByRole('button', { name: '内容を確認' });
+    await expect(next).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(await page.findByRole('dialog', { name: '申請名の確認' })).toHaveTextContent('申請ABC');
+    await userEvent.keyboard('{Escape}');
+    await expect(next).toHaveFocus();
+    await userEvent.tab();
+    await expect(dialog.getByRole('button', { name: 'Close dialog' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
   },
 };

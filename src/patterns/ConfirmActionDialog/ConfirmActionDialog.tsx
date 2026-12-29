@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -23,6 +23,7 @@ export const ConfirmActionDialog: React.FC<ConfirmActionDialogProps> = ({
   className,
 }) => {
   const formId = useId();
+  const reasonRef = useRef<HTMLInputElement>(null);
   const [reason, setReason] = useState('');
 
   useEffect(() => {
@@ -52,11 +53,18 @@ export const ConfirmActionDialog: React.FC<ConfirmActionDialogProps> = ({
     <Dialog
       open={open}
       onClose={onCancel}
+      initialFocusRef={reasonRef}
       title={title}
       description={description}
       className={clsx('itdo-confirm-action-dialog', `itdo-confirm-action-dialog--${tone}`, className)}
       confirmAction={
-        <Button type="submit" form={formId} variant={tone === 'danger' ? 'danger' : 'primary'} disabled={isConfirmDisabled}>
+        <Button
+          type={requireReason ? 'submit' : 'button'}
+          form={requireReason ? formId : undefined}
+          onClick={requireReason ? undefined : handleConfirm}
+          variant={tone === 'danger' ? 'danger' : 'primary'}
+          disabled={isConfirmDisabled}
+        >
           {confirmLabel}
         </Button>
       }
@@ -66,15 +74,16 @@ export const ConfirmActionDialog: React.FC<ConfirmActionDialogProps> = ({
         </Button>
       }
     >
-      <form
-        id={formId}
-        className="itdo-confirm-action-dialog__form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          handleConfirm();
-        }}
-      >
-        {requireReason && (
+      {requireReason && (
+        <form
+          id={formId}
+          className="itdo-confirm-action-dialog__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handleConfirm();
+          }}
+        >
           <Input
             label={reasonLabel}
             value={reason}
@@ -82,10 +91,10 @@ export const ConfirmActionDialog: React.FC<ConfirmActionDialogProps> = ({
             placeholder={reasonPlaceholder}
             required={shouldRequireReason}
             fullWidth
-            autoFocus
+            ref={reasonRef}
           />
-        )}
-      </form>
+        </form>
+      )}
     </Dialog>
   );
 };

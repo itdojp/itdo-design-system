@@ -52,3 +52,14 @@
 .itdo-card--clickable {
   cursor: pointer;
 }
+
+.itdo-card--clickable:focus-visible {
+  outline: var(--focus-outline-width) solid var(--color-text-link);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (forced-colors: active) {
+  .itdo-card--clickable:focus-visible {
+    outline-color: Highlight;
+  }
+}
