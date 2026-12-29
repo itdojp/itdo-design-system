@@ -7,7 +7,8 @@
   "types": "dist/index.d.ts",
   "style": "dist/styles.css",
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "publishConfig": {
     "access": "public"
@@ -26,7 +27,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:lib": "tsc -p tsconfig.build.json && rollup -c",
+    "build:lib": "tsc -p tsconfig.build.json && rollup -c && node scripts/license-notices.mjs",
+    "prepack": "node scripts/license-notices.mjs --check",
+    "check:dads": "node scripts/check-dads.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",

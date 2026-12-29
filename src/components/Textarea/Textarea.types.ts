@@ -3,6 +3,7 @@ import type { ValidationState } from '../FormField/FormField.types';
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
+  requiredLabel?: string;
   helpText?: string;
   hint?: string;
   description?: string;

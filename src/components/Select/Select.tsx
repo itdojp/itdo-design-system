@@ -21,6 +21,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       fullWidth = false,
       disabled = false,
       required = false,
+      requiredLabel,
       placeholder,
       className,
       containerClassName,
@@ -64,6 +65,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         validationState={resolvedValidationState}
         validationMessage={resolvedValidationMessage}
         required={required}
+        requiredLabel={requiredLabel}
         size={size}
         fullWidth={fullWidth}
         className={containerClassName}

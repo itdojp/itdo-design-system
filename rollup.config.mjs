@@ -6,7 +6,7 @@ import autoprefixer from 'autoprefixer';
 import peerDepsExternal from 'rollup-plugin-peer-deps-external';
 import dts from 'rollup-plugin-dts';
 
-const extensions = ['.ts', '.tsx'];
+const extensions = ['.ts', '.tsx', '.js', '.mjs'];
 
 export default [
   {

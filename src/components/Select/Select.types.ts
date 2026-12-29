@@ -3,6 +3,7 @@ import type { ValidationState } from '../FormField/FormField.types';
 
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   label?: string;
+  requiredLabel?: string;
   helpText?: string;
   hint?: string;
   description?: string;

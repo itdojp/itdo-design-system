@@ -59,3 +59,36 @@
   margin: 0;
   text-align: right;
 }
+
+.itdo-form-field__label--inline {
+  align-self: flex-start;
+  min-block-size: var(--control-height-md);
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.itdo-form-field__label--inline input {
+  flex: none;
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+  margin: 0;
+  accent-color: var(--color-text-link);
+}
+
+.itdo-form-field
+  :is(
+    .itdo-input,
+    .itdo-select,
+    .itdo-textarea,
+    input[type='checkbox'],
+    input[type='radio']
+  ):focus-visible {
+  outline: var(--focus-outline-width) solid var(--field-focus-color, var(--color-text-link));
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (forced-colors: active) {
+  .itdo-form-field {
+    --field-focus-color: Highlight;
+  }
+}

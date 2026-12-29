@@ -37,6 +37,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       fullWidth = false,
       disabled = false,
       required = false,
+      requiredLabel,
       showCharacterCount,
       className,
       containerClassName,
@@ -102,6 +103,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         validationState={resolvedValidationState}
         validationMessage={resolvedValidationMessage}
         required={required}
+        requiredLabel={requiredLabel}
         size={size}
         fullWidth={fullWidth}
         className={containerClassName}

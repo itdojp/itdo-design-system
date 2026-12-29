@@ -25,10 +25,12 @@ export interface ComboboxProps {
   loadOptions?: (query: string) => Promise<ComboboxItem[]>;
   debounceMs?: number;
   loading?: boolean;
+  loadingMessage?: string;
   emptyMessage?: string;
   errorMessage?: string;
   disabled?: boolean;
   required?: boolean;
+  requiredLabel?: string;
   fullWidth?: boolean;
   error?: string;
   warning?: string;
@@ -49,6 +51,7 @@ export interface ComboboxProps {
     | 'hint'
     | 'description'
     | 'required'
+    | 'requiredLabel'
     | 'fullWidth'
     | 'error'
     | 'warning'

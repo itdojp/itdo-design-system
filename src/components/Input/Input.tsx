@@ -22,6 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       fullWidth = false,
       disabled = false,
       required = false,
+      requiredLabel,
       className,
       containerClassName,
       ...props
@@ -64,6 +65,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         validationState={resolvedValidationState}
         validationMessage={resolvedValidationMessage}
         required={required}
+        requiredLabel={requiredLabel}
         size={size}
         fullWidth={fullWidth}
         className={containerClassName}

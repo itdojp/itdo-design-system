@@ -1,9 +1,9 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 
 export type MarkdownLinkComponent = (
   props: ComponentPropsWithoutRef<'a'> & { children?: ReactNode }
-) => JSX.Element;
+) => ReactElement;
 
 export interface MarkdownRendererProps {
   content: string;

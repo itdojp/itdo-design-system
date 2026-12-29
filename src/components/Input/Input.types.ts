@@ -3,6 +3,7 @@ import type { ValidationState } from '../FormField/FormField.types';
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   label?: string;
+  requiredLabel?: string;
   error?: string;
   warning?: string;
   helperText?: string;
