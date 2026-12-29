@@ -13,6 +13,10 @@ export interface FormFieldProps {
   validationState?: ValidationState;
   validationMessage?: string;
   required?: boolean;
+  /** Visible required indicator. Defaults to the legacy asterisk. */
+  requiredLabel?: string;
+  /** For native checkboxes and radio buttons with a clickable caption. */
+  inlineControl?: boolean;
   size?: 'small' | 'medium' | 'large';
   fullWidth?: boolean;
   id?: string;

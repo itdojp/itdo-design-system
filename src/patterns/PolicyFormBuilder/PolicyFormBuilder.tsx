@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import clsx from 'clsx';
 import { Button } from '../../components/Button';
-import { FormField } from '../../components/FormField';
+import { Checkbox } from '../../components/Choice';
 import { Input } from '../../components/Input';
 import { Select } from '../../components/Select';
 import { Textarea } from '../../components/Textarea';
@@ -164,19 +164,15 @@ export const PolicyFormBuilder = ({
     if (field.type === 'checkbox') {
       return (
         <div key={field.name} className={wrapperClass}>
-          <FormField
+          <Checkbox
             label={field.label}
-            helpText={field.description}
+            hint={field.description}
             error={error}
             required={field.required}
-          >
-            <input
-              type="checkbox"
-              checked={Boolean(currentValue)}
-              disabled={isDisabled}
-              onChange={(event) => updateValue(field.name, event.currentTarget.checked)}
-            />
-          </FormField>
+            checked={Boolean(currentValue)}
+            disabled={isDisabled}
+            onChange={(event) => updateValue(field.name, event.currentTarget.checked)}
+          />
         </div>
       );
     }

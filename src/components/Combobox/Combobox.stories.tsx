@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Combobox } from './Combobox';
@@ -10,7 +11,7 @@ const meta: Meta<typeof Combobox> = {
     docs: {
       description: {
         component:
-          '実装規約: 非同期検索中は `validationState=validating` を表示し、失敗時は `errorMessage` を `validationMessage` として利用します。',
+          '実装規約: 非同期検索中は `validationState=validating` を表示し、失敗時は候補欄で errorMessage を通知します。',
       },
     },
   },
@@ -102,5 +103,32 @@ export const ValidationWarning: Story = {
     items: baseItems,
     validationState: 'warning',
     validationMessage: 'The selected module is archived',
+  },
+};
+
+export const KeyboardSelection: Story = {
+  args: { label: '対象', items: baseItems, required: true, requiredLabel: '必須' },
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await expect(input).toHaveValue(baseItems[1].label);
+    await expect(input).toHaveFocus();
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+  },
+};
+
+export const PointerSelection: Story = {
+  args: { label: '対象', items: baseItems },
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByRole('combobox');
+    await userEvent.click(input);
+    const popup = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await popup.findByRole('option', { name: /ITDO Portal/ }));
+    await expect(input).toHaveValue('ITDO Portal');
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
   },
 };

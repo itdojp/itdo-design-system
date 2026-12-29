@@ -15,6 +15,8 @@ export const FormField: React.FC<FormFieldProps> = ({
   validationState,
   validationMessage,
   required = false,
+  requiredLabel = '*',
+  inlineControl = false,
   size = 'medium',
   fullWidth = false,
   id,
@@ -27,6 +29,7 @@ export const FormField: React.FC<FormFieldProps> = ({
   const generatedId = useId();
   const childId = React.isValidElement(children) ? children.props.id : undefined;
   const controlId = id ?? childId ?? generatedId;
+  const isRequired = required || (React.isValidElement(children) && children.props.required);
   const resolvedHelpText = hint ?? description ?? helpText;
   const resolvedValidationState = resolveValidationState({
     validationState,
@@ -80,19 +83,29 @@ export const FormField: React.FC<FormFieldProps> = ({
           resolvedValidationState === 'validating'
             ? true
             : children.props['aria-busy'],
-        required: required || children.props.required,
+        required: isRequired,
       })
     : children;
 
   return (
     <div className={fieldClasses}>
       {label && (
-        <label className={clsx('itdo-form-field__label', labelClassName)} htmlFor={controlId}>
+        <label
+          className={clsx(
+            'itdo-form-field__label',
+            inlineControl && 'itdo-form-field__label--inline',
+            labelClassName
+          )}
+          htmlFor={controlId}
+        >
+          {inlineControl && control}
           {label}
-          {required && <span className="itdo-form-field__required">*</span>}
+          {isRequired && (
+            <span className="itdo-form-field__required">{requiredLabel.trim() || '*'}</span>
+          )}
         </label>
       )}
-      {control}
+      {(!inlineControl || !label) && control}
       {resolvedHelpText && (
         <p className="itdo-form-field__help" id={helpId}>
           {resolvedHelpText}

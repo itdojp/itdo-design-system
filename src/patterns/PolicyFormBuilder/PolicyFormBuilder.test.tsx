@@ -183,3 +183,19 @@ describe('PolicyFormBuilder', () => {
     expect(onReset).not.toHaveBeenCalled();
   });
 });
+
+it('reports the required checkbox change when the user selects the label', () => {
+  const onChange = jest.fn();
+  render(
+    <PolicyFormBuilder
+      schema={{ fields: [{ name: 'agree', type: 'checkbox', label: 'Agree', required: true }] }}
+      value={{ agree: false }}
+      onChange={onChange}
+      onSubmit={jest.fn()}
+    />
+  );
+  const checkbox = screen.getByRole('checkbox', { name: /Agree/ });
+  expect(checkbox).toHaveAccessibleDescription('Agree is required.');
+  fireEvent.click(screen.getByText('Agree'));
+  expect(onChange).toHaveBeenCalledWith({ agree: true });
+});

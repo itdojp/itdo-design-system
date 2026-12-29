@@ -1,0 +1,11 @@
+{
+  "./": "9dbe50774c994c8a7f1e346ec88e107078e922c4ad854a50ca93d82dc92f4a96",
+  "introduction/notices/": "72e3fba03df4b9c3cce58b0c5e2e175825ea92c3c236d30e48e5a867bbccccfc",
+  "resources/illustration-icons/terms-of-use/": "8cabfe66eca29082a2ce801984cd2b7100270f83d72eda3aefd2e88241df622f",
+  "foundations/": "5864e8383f82daef2e2176126affaf69c3824a135d8a546dd54f2de3a55ef727",
+  "components/": "7afe59466a67ae2267d12b70b5042d4428bfe3f35cf6de7487ff6a3b57dbb7ce",
+  "components/combobox/": "a8647566ca161359d189ea568caf4a5f9840265b7ef94b73706424bfb0dd5789",
+  "components/checkbox/": "34cf95d6e0b9d34b34bbb2af4fc1d6b4cf171bbc3f614e7b0c4366b9bc64e357",
+  "components/radio/": "79b7f1ec0b586eba4c0cbb82d8727e21ac91c04bd52a86f482d40deb7c6b7f2c",
+  "components/input-text/": "1d154bf2a31df7d6800a61526b8c768d715ad49fc4a19168c3abd14bdc4217ee"
+}

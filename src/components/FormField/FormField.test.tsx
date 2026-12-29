@@ -87,3 +87,24 @@ describe('FormField', () => {
     expect(screen.getByText('0')).toBeInTheDocument();
   });
 });
+
+it('retains the legacy marker and allows a localized required indicator', () => {
+  const { rerender } = render(
+    <FormField label="名称" required>
+      <input />
+    </FormField>,
+  );
+  expect(screen.getByRole('textbox', { name: '名称 *' })).toBeRequired();
+  rerender(
+    <FormField label="名称" requiredLabel="必須">
+      <input required />
+    </FormField>,
+  );
+  expect(screen.getByRole('textbox', { name: '名称 必須' })).toBeRequired();
+  rerender(
+    <FormField label="名称" requiredLabel="必須">
+      <input />
+    </FormField>,
+  );
+  expect(screen.getByRole('textbox', { name: '名称' })).not.toBeRequired();
+});

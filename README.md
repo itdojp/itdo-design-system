@@ -9,7 +9,7 @@ Enterprise-Grade Design System for ITDO applications.
 - 📚 **Storybook**: Interactive component documentation
 - 🎯 **TypeScript**: Full type safety and IntelliSense support
 - 📱 **Responsive**: Mobile-first design approach
-- ♿ **Accessible**: WCAG 2.1 AA compliant components
+- ♿ **Accessible**: [Accessibility targets and verification](docs/accessibility-policy.md)
 
 ## Quick Start
 
@@ -112,7 +112,7 @@ itdo-design-system/
 ## Design Principles
 
 1. **Consistency**: Unified experience across all products
-2. **Accessibility**: WCAG 2.1 AA compliant
+2. **Accessibility**: Target WCAG 2.2 AA and verify in the consuming application
 3. **Efficiency**: Optimized workflows for business users
 4. **Scalability**: Modular and extensible architecture
 5. **Beauty**: Modern and visually appealing
@@ -133,6 +133,12 @@ Density can be switched via `data-density="compact|comfortable"` on `:root`.
 
 The primary brand color is **Orange (#f97316)**, representing energy, creativity, and innovation.
 
+## Design references and distribution
+
+- [DADS comparison and decisions](docs/dads-gap-analysis.md) · [References and update checks](docs/design-references.md)
+- [Form usage and migration](docs/form-validation-migration.md) · [External asset policy](docs/license-policy.md)
+- Run `npm run build:lib` before `npm pack`. Keep the runtime notices in `dist/THIRD_PARTY_LICENSES.txt`.
+
 ## License
 
-MIT
+[MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
