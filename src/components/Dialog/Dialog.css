@@ -148,6 +148,13 @@
 }
 
 @media (max-width: 480px) {
+  .itdo-dialog {
+    container: itdo-dialog / inline-size;
+  }
+}
+
+/* When enlarged text leaves too little room beside the close button, use the full width. */
+@container itdo-dialog (max-width: 16rem) {
   .itdo-dialog__header:has(.itdo-dialog__description) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
