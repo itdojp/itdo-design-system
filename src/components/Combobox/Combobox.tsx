@@ -76,6 +76,8 @@ export const Combobox: React.FC<ComboboxProps> = ({
   const isLoading = Boolean(loading || (loadOptions && internalLoading));
   const showOptions = open && !isLoading && !loadError && displayItems.length > 0;
   const statusId = listId + '-status';
+  const popupLabel = label || inputProps?.['aria-label'] || placeholder;
+  const labelledBy = inputProps?.['aria-labelledby'];
   const wasControlled = useRef(isControlled);
   const resolvedHelpText = hint ?? description ?? helpText;
   const explicitValidationState = resolveValidationState({
@@ -283,8 +285,8 @@ export const Combobox: React.FC<ComboboxProps> = ({
         className="itdo-combobox__list"
         role="listbox"
         id={listId}
-        aria-label={label || inputProps?.['aria-label'] || placeholder}
-        aria-labelledby={inputProps?.['aria-labelledby']}
+        aria-label={popupLabel}
+        aria-labelledby={labelledBy}
       >
         {highlightedItems.map(({ item, highlightedLabel }, index) => (
           <button
@@ -316,9 +318,8 @@ export const Combobox: React.FC<ComboboxProps> = ({
   }, [
     activeIndex,
     statusId,
-    inputProps,
-    label,
-    placeholder,
+    popupLabel,
+    labelledBy,
     displayItems.length,
     emptyMessage,
     loadingMessage,
@@ -391,9 +392,12 @@ export const Combobox: React.FC<ComboboxProps> = ({
         placement="bottom-start"
         autoFocus={false}
         closeOnEsc={false}
-        role="presentation"
+        className="itdo-combobox__popup"
+        role={popupLabel || labelledBy ? 'region' : 'presentation'}
+        ariaLabel={popupLabel}
+        ariaLabelledby={labelledBy}
       >
-        <div style={{ minWidth: anchorWidth }}>{listContent}</div>
+        <div style={{ width: anchorWidth || undefined, maxWidth: '100%' }}>{listContent}</div>
       </Popover>
     </div>
   );

@@ -117,6 +117,11 @@ export const KeyboardSelection: Story = {
     await expect(input).not.toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{ArrowDown}');
     await expect(input).toHaveAttribute('aria-expanded', 'true');
+    const doc = canvasElement.ownerDocument;
+    const popup = await within(doc.body).findByRole('region', { name: '対象' });
+    const bounds = popup.getBoundingClientRect();
+    await expect(bounds.left).toBeGreaterThanOrEqual(0);
+    await expect(bounds.right).toBeLessThanOrEqual(doc.documentElement.clientWidth);
   },
 };
 
