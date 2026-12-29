@@ -26,3 +26,4 @@ This guide defines attachment handling behavior for upload-heavy business forms.
 - Retry must be row-local and idempotent.
 - Remove action must always be available.
 - Keep list and preview panes responsive on small screens.
+- Return the pending retry promise or update the target row synchronously. See [retry and focus behavior](workflow-accessibility.md) for integration details.

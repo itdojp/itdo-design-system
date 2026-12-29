@@ -15,7 +15,7 @@
 | loading | ready | request success with data | Main content only |
 | loading | empty | request success with no data | EmptyState + primary/secondary/ghost CTA |
 | loading | error | request failure | Error alert + retry/secondary/contact/back actions |
-| error | loading | retry action | Spinner + loading text |
+| error | loading | retry action | Loading text and a spinner or measured progress |
 | error | ready | retry success | Main content only |
 | error | empty | retry success with no data | EmptyState |
 
@@ -27,6 +27,8 @@
 
 ## Spinner vs Skeleton
 - Use `Spinner` when completion timing is unknown or processing is blocking.
+- Pass a measured percentage to `AsyncStatePanel.progress` when available. Keep completion and scan status independent of a 100% transfer.
+- Use the same urgency for `Alert` and `Toast` (see [workflow migration notes](workflow-accessibility.md)).
 - Use `Skeleton` when shape/layout is known and content is loading progressively.
 - Do not show `Spinner` and dense `Skeleton` together in the same region.
 

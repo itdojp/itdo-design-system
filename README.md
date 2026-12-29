@@ -137,6 +137,7 @@ The primary brand color is **Orange (#f97316)**, representing energy, creativity
 
 - [DADS comparison and decisions](docs/dads-gap-analysis.md) · [References and update checks](docs/design-references.md)
 - [Form usage and migration](docs/form-validation-migration.md) · [External asset policy](docs/license-policy.md)
+- [Keyboard workflows, file recovery and human review of AI proposals](docs/workflow-accessibility.md)
 - Run `npm run build:lib` before `npm pack`. Keep the runtime notices in `dist/THIRD_PARTY_LICENSES.txt`.
 
 ## License
